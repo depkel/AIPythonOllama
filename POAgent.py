@@ -5,7 +5,17 @@ from langchain_core.tools import tool
 from langchain_core.messages import ToolMessage
 from pydantic import BaseModel
 
-
+class PORecommendation(BaseModel):
+    item_code: str
+    store_id: str
+    current_stock: int
+    open_order_quantity: int
+    available_stock: int
+    reorder_level: int
+    needs_reorder: bool
+    recommended_quantity: int
+    supplier: str
+    
 # ============================================================
 # 1. TOOLS
 # ============================================================
@@ -161,25 +171,7 @@ def calculate_reorder_decision(
 # 3. STRUCTURED OUTPUT MODEL
 # ============================================================
 
-class PORecommendation(BaseModel):
 
-    item_code: str
-
-    store_id: str
-
-    current_stock: int
-
-    open_order_quantity: int
-
-    available_stock: int
-
-    reorder_level: int
-
-    needs_reorder: bool
-
-    recommended_quantity: int
-
-    supplier: str
 
 
 # ============================================================

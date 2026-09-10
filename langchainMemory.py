@@ -16,11 +16,9 @@ class InventoryResult(BaseModel):
 llm = ChatOllama(
     model="qwen3:4b"
 )
-
 structured_llm = llm.with_structured_output(
     InventoryResult
 )
-
 prompt = ChatPromptTemplate.from_messages([
     SystemMessage(content=
             """You are strictly a Purchase Order Assistant. 
@@ -28,9 +26,7 @@ prompt = ChatPromptTemplate.from_messages([
                     inventory, suppliers and purchase orders.
                     If the question is unrelated,
                     politely explain that you only handle purchasing-related questions.
-        
                     Your responsibilities are:
-        
                     1. Help users understand inventory.
                     2. Help determine whether items need reordering.
                     3. Help with purchase order calculations.
@@ -40,8 +36,7 @@ prompt = ChatPromptTemplate.from_messages([
                     Always explain your reasoning in simple business language. .
                     If you don't have enough information, ask the user for the missing information."""
     ),
-    MessagesPlaceholder(variable_name="history")
-    ,
+    MessagesPlaceholder(variable_name="history"),
     (
         "user",
          "Item: {item}"
