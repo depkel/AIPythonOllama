@@ -2,7 +2,7 @@ from langchain_ollama import ChatOllama
 
 from langchain_core.tools import tool
 from langchain_core.messages import ToolMessage
-
+from pydantic import BaseModel, Field
 
 # ============================================================
 # 1. TOOLS
@@ -133,39 +133,7 @@ def get_reorder_policy(
     }
 
 # deterministic validator is always required 
-@tool
-def validate_reorder_quantity(
-    item_code: str,
-    recommended_quantity: int
-) -> dict:
-    """Validate a recommended purchase order quantity."""
 
-    if recommended_quantity < 0:
-
-        return {
-            "success": False,
-            "valid": False,
-            "error": "NEGATIVE_QUANTITY",
-            "message": "Reorder quantity cannot be negative."
-        }
-
-
-    if recommended_quantity > 1000:
-
-        return {
-            "success": False,
-            "valid": False,
-            "error": "QUANTITY_TOO_LARGE",
-            "message": "Reorder quantity exceeds the allowed limit."
-        }
-
-
-    return {
-        "success": True,
-        "valid": True,
-        "item_code": item_code,
-        "recommended_quantity": recommended_quantity
-    }
 
 def calculate_reorder_decision(
     current_stock: int,
@@ -248,20 +216,25 @@ tool_map = {
 # 6. USER QUESTION
 # ============================================================
 
+# user_question = """
+# For SHIRT001 in store BLR001,
+# give me the inventory, incoming quantity,
+# supplier and reorder quantity.
+# """
+# If_Wrong_Item  = """
+# For SHIRT999 in store BLR001,
+# give me the inventory, incoming quantity,
+# supplier and reorder quantity.
+# """
+# If_Wrong_Store  = """
+# For SHIRT001 in store BLR999,
+# give me the inventory, incoming quantity,
+# supplier and reorder quantity.
+# """
+
 user_question = """
-For SHIRT001 in store BLR001,
-give me the inventory, incoming quantity,
-supplier and reorder quantity.
-"""
-If_Wrong_Item  = """
-For SHIRT999 in store BLR001,
-give me the inventory, incoming quantity,
-supplier and reorder quantity.
-"""
-If_Wrong_Store  = """
-For SHIRT001 in store BLR999,
-give me the inventory, incoming quantity,
-supplier and reorder quantity.
+    Should I reorder SHIRT001 for store BLR001?
+    Please check the required information and give me a recommendation.
 """
 
 # ============================================================
@@ -271,7 +244,7 @@ supplier and reorder quantity.
 messages = [
     {
         "role": "user",
-        "content": If_Wrong_Store #user_question
+        "content": user_question
     }
 ]
 
@@ -310,7 +283,7 @@ for iteration in range(max_iterations):
 
         print("\nNo more tool calls.")
 
-        print("\nFinal Answer:")
+        print("\nFinal Response:")
         print(response.content)
 
         break
@@ -319,7 +292,8 @@ for iteration in range(max_iterations):
     # --------------------------------------------------------
     # LLM requested one or more tools
     # --------------------------------------------------------
-
+    messages.append(response)
+    
     print("\nLLM requested tools:")
 
     for tool_call in response.tool_calls:
@@ -420,11 +394,25 @@ else:
     )
 
 
-result = calculate_reorder_decision(
-    current_stock=45,
-    open_order_quantity=1,
-    reorder_level=50,
-    reorder_quantity=10
-)
+#region "Pydantic"
+class PORecommendation(BaseModel):
 
-print(result)
+    item_code: str
+
+    store_id: str
+
+    current_stock: int
+
+    open_order_quantity: int
+
+    available_stock: int
+
+    reorder_level: int
+
+    needs_reorder: bool
+
+    recommended_quantity: int
+
+    supplier: str
+
+#endregion
