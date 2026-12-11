@@ -74,28 +74,18 @@ def get_open_purchase_orders(
 
 
 @tool
-def get_reorder_policy(
-    item_code: str,
-    store_id: str
-) -> dict:
+def get_reorder_policy(item_code: str,store_id: str) -> dict:
     """Get reorder level and reorder quantity."""
 
     policies = {
-        ("SHIRT001", "BLR001"): {
-            "reorder_level": 50,
-            "reorder_quantity": 10
-        }
-    }
-
+        ("SHIRT001", "BLR001"): {"reorder_level": 50,"reorder_quantity": 10}}
     key = (item_code, store_id)
-
     if key not in policies:
         return {
             "success": False,
             "error": "POLICY_NOT_FOUND",
             "message": f"No reorder policy for {item_code}"
         }
-
     policy = policies[key]
 
     return {
@@ -114,12 +104,8 @@ def get_supplier(
 ) -> dict:
     """Get supplier for an item."""
 
-    suppliers = {
-        ("SHIRT001", "BLR001"): "ABC Textiles"
-    }
-
+    suppliers = {("SHIRT001", "BLR001"): "ABC Textiles"}
     key = (item_code, store_id)
-
     if key not in suppliers:
         return {
             "success": False,
@@ -139,21 +125,10 @@ def get_supplier(
 # 2. DETERMINISTIC REORDER ENGINE
 # ============================================================
 
-def calculate_reorder_decision(
-    current_stock: int,
-    open_order_quantity: int,
-    reorder_level: int,
-    reorder_quantity: int
-) -> dict:
+def calculate_reorder_decision(current_stock: int,open_order_quantity: int,reorder_level: int,reorder_quantity: int) -> dict:
 
-    available_stock = (
-        current_stock +
-        open_order_quantity
-    )
-
-    needs_reorder = (
-        available_stock < reorder_level
-    )
+    available_stock = (current_stock +open_order_quantity)
+    needs_reorder = (available_stock < reorder_level)
 
     if needs_reorder:
         recommended_quantity = reorder_quantity
@@ -239,16 +214,12 @@ tool_data = {}
 # ============================================================
 
 max_iterations = 10
-
 for iteration in range(max_iterations):
-
     print()
     print("=" * 60)
     print(f"AGENT ITERATION {iteration + 1}")
     print("=" * 60)
-
     response = llm_with_tools.invoke(messages)
-
 
     # --------------------------------------------------------
     # LLM has finished calling tools
@@ -273,70 +244,47 @@ for iteration in range(max_iterations):
     for tool_call in response.tool_calls:
 
         tool_name = tool_call["name"]
-
         tool_args = tool_call["args"]
-
         print()
         print(f"Executing tool: {tool_name}")
         print(f"Arguments: {tool_args}")
 
-
         # ----------------------------------------------------
         # Find actual Python function
         # ----------------------------------------------------
-
         tool = tool_map.get(tool_name)
-
-
         # ----------------------------------------------------
         # Unknown tool
         # ----------------------------------------------------
-
         if tool is None:
-
             tool_result = {
                 "success": False,
                 "error": "UNKNOWN_TOOL",
                 "message": f"Tool '{tool_name}' does not exist."
             }
 
-
         # ----------------------------------------------------
         # Execute tool
         # ----------------------------------------------------
 
         else:
-
             try:
-
                 tool_result = tool.invoke(tool_args)
-
             except Exception as e:
-
                 tool_result = {
-                    "success": False,
-                    "error": "TOOL_EXECUTION_ERROR",
-                    "message": str(e)
+                    "success": False,"error": "TOOL_EXECUTION_ERROR","message": str(e)
                 }
-
-
         print("Tool result:")
         print(tool_result)
-
-
         # ----------------------------------------------------
         # Store successful tool data
         # ----------------------------------------------------
-
         if tool_result.get("success"):
 
             tool_data.update(tool_result)
-
-
         # ----------------------------------------------------
         # Send result back to LLM
         # ----------------------------------------------------
-
         messages.append(
             ToolMessage(
                 content=str(tool_result),
@@ -373,14 +321,12 @@ if (
     and "reorder_level" in tool_data
     and "reorder_quantity" in tool_data
 ):
-
     decision = calculate_reorder_decision(
         current_stock=tool_data["current_stock"],
         open_order_quantity=tool_data["open_order_quantity"],
         reorder_level=tool_data["reorder_level"],
         reorder_quantity=tool_data["reorder_quantity"]
     )
-
 
     print()
     print("=" * 60)
